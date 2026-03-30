@@ -1,0 +1,4 @@
+portfolio_id,portfolio_name,period,exposure_br,pd_pct,lgd_pct,npl_90_plus_pct,expected_loss_br,provision_coverage_pct,sector_concentration_top1_pct,top10_borrowers_pct,early_delinquency_pct,restructured_loans_pct,vintage_12m_default_pct,macro_stress_index,notes
+PORT-1001,Carteira Consumo Varejo,2026-03,14500000,6.2,48.5,7.8,436015,83.0,34.0,22.0,5.1,6.4,8.6,0.71,"Sinais de deterioração em inadimplência inicial e pressão em provisão."
+PORT-1002,Carteira PME Sudeste,2026-03,28400000,3.4,39.2,4.1,378621,108.0,26.0,18.0,2.3,2.1,3.8,0.43,"Perfil estável, com cobertura confortável e baixo estresse macro relativo."
+PORT-1003,Carteira Corporate Energia,2026-03,63200000,2.1,44.7,2.8,592970,91.0,58.0,46.0,1.4,4.8,2.9,0.62,"Baixa inadimplência corrente, mas concentração setorial e de grandes tomadores elevada."
