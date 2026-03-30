@@ -11,6 +11,10 @@ O sistema responde perguntas como:
 - a cobertura está suficiente para o nível de risco observado?
 - existem sinais de concentração ou estresse macro que exigem ação?
 
+## Interface
+
+![Interface do agente de risco de carteira](assets/agente_riscocarteira.jpg)
+
 ## Arquitetura
 
 ```mermaid
@@ -346,6 +350,10 @@ Possíveis evoluções para uma versão mais robusta:
 ## English Version
 
 `Agente Risco Carteira` is a `Google ADK` MVP for portfolio risk monitoring. The project combines structured credit portfolio snapshots, heuristic risk analytics, and an agent orchestration layer to classify portfolio risk, explain the main drivers, and recommend mitigation actions. When the ADK runtime is unavailable, a deterministic fallback preserves the same output contract for local reproducibility.
+
+## Interface
+
+![Portfolio risk monitoring agent interface](assets/agente_riscocarteira.jpg)
 
 ### Technical Highlights
 
