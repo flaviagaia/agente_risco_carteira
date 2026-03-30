@@ -69,6 +69,26 @@ O runtime planejado usa:
 - `InMemorySessionService`
   - armazena sessões em memória para o MVP.
 
+### Decisões de design
+
+- `Agent`
+  - usado como unidade central de instrução, tool-calling e consolidação da resposta final;
+- `Runner`
+  - escolhido para explicitar o ciclo de execução orientado a sessão do `Google ADK`;
+- `InMemorySessionService`
+  - suficiente para demonstração local, debug e portabilidade do MVP;
+- `deterministic_fallback`
+  - garante continuidade do contrato de saída mesmo quando o runtime ADK ou a `GOOGLE_API_KEY` não estão disponíveis;
+- `snapshot grounding`
+  - impede que a resposta do agente dependa de conhecimento externo não observado na carteira.
+
+Esse desenho deixa o projeto organizado em:
+
+- camada de snapshot;
+- camada de analytics;
+- camada agentic;
+- camada de apresentação.
+
 ### Tools registradas
 
 - `get_portfolio_snapshot`
@@ -83,6 +103,17 @@ O runtime planejado usa:
    - usado quando o pacote `google-adk` e `GOOGLE_API_KEY` estão disponíveis;
 2. `deterministic_fallback`
    - usado para execução local reprodutível sem dependências externas.
+
+### Contrato funcional entre tools e agente
+
+O fluxo foi desenhado para que a resposta final seja composta a partir de quatro estágios:
+
+1. recuperação do `snapshot` da carteira;
+2. derivação de métricas e `risk_flags`;
+3. classificação agregada do risco;
+4. consolidação da explicação e das ações.
+
+Com isso, o agente atua como um `risk monitoring orchestrator`, não apenas como um gerador livre de texto.
 
 ## Ferramentas de Risco
 
@@ -105,6 +136,12 @@ Heurísticas principais:
   - sinaliza cobertura abaixo do esperado
 - `sector_concentration_top1_pct >= 50`
   - sinaliza concentração setorial elevada
+- `top10_borrowers_pct >= 40`
+  - sinaliza concentração relevante em grandes exposições
+- `macro_stress_index >= 0.65`
+  - sinaliza pressão macroeconômica relevante
+- `restructured_loans_pct >= 5`
+  - sinaliza aumento de reestruturações
 
 ### `classify_portfolio_risk`
 Converte flags e thresholds em:
@@ -112,11 +149,34 @@ Converte flags e thresholds em:
 - `risk_score`
 - `risk_level`
 
+Formulação do score heurístico:
+
+- `+2` para inadimplência material
+- `+2` para deterioração precoce
+- `+1` para cobertura abaixo do esperado
+- `+2` para concentração setorial elevada
+- `+1` para concentração em grandes exposições
+- `+1` para pressão macro relevante
+
+Mapeamento do score:
+
+- `score >= 6` -> `alto`
+- `3 <= score < 6` -> `moderado`
+- `score < 3` -> `controlado`
+
 ### `generate_risk_explanation`
 Resume o estado da carteira em linguagem executiva.
 
+Essa camada cumpre o papel de `executive explainer`, aproximando métricas de risco de um formato mais útil para comitês, gestão e monitoramento tático.
+
 ### `suggest_risk_actions`
 Propõe ações prioritárias de mitigação e monitoramento.
+
+As ações são mapeadas diretamente a partir das `risk_flags`, preservando rastreabilidade entre:
+
+- indicador observado;
+- alerta classificado;
+- ação recomendada.
 
 ## Modelo de Dados
 
@@ -179,6 +239,25 @@ Os snapshots demo incluem:
 }
 ```
 
+### Semântica do retorno
+
+- `runtime_mode`
+  - identifica se a resposta veio do runtime ADK ou do fallback local;
+- `snapshot`
+  - dado canônico consultado no início do fluxo;
+- `risk_metrics`
+  - camada quantitativa derivada do snapshot;
+- `classification`
+  - nível agregado e score heurístico;
+- `risk_explanation`
+  - tradução executiva do quadro de risco;
+- `recommended_actions`
+  - lista priorizada de mitigação;
+- `final_message`
+  - resposta consolidada apresentada ao usuário.
+
+Esse contrato único facilita integração posterior com APIs, persistência e trilhas de auditoria.
+
 ## Persistência e Artefatos
 
 O script [main.py](/Users/flaviagaia/Documents/CV_FLAVIA_CODEX/agente_risco_carteira/main.py) gera o artefato:
@@ -186,6 +265,13 @@ O script [main.py](/Users/flaviagaia/Documents/CV_FLAVIA_CODEX/agente_risco_cart
 - `data/processed/portfolio_risk_report.json`
 
 Esse arquivo é produzido em runtime para auditoria local e não faz parte dos arquivos versionados do repositório.
+
+Do ponto de vista arquitetural, esse artefato pode ser reaproveitado como:
+
+- `audit trail`;
+- `execution snapshot`;
+- base de avaliação comparativa entre versões do agente;
+- payload de integração com sistemas de monitoramento.
 
 ## Interface Streamlit
 
@@ -195,6 +281,29 @@ O app funciona como um `inspection console` para:
 - submeter uma pergunta do analista;
 - inspecionar métricas, classificação e ações;
 - comparar a mensagem final com os dados estruturados.
+
+Na prática, o Streamlit funciona como uma `debuggable presentation layer`, permitindo:
+
+- inspecionar coerência entre métricas e classificação;
+- comparar flags e ações recomendadas;
+- validar o contrato de retorno sem depender apenas do código;
+- demonstrar o fluxo de monitoramento para times técnicos e de risco.
+
+## Validação
+
+Os testes em [tests/test_agent.py](/Users/flaviagaia/Documents/CV_FLAVIA_CODEX/agente_risco_carteira/tests/test_agent.py) verificam:
+
+- presença de `risk_flags` nas métricas derivadas;
+- retorno de nível de risco válido;
+- existência de mensagem final consolidada.
+
+Além disso, o projeto foi validado com:
+
+```bash
+python3 main.py
+python3 -m unittest discover -s tests -v
+python3 -m py_compile app.py src/agent.py src/tools.py src/sample_data.py main.py
+```
 
 ## Execução Local
 
@@ -223,6 +332,17 @@ streamlit run app.py
 - runtime real depende de `Google ADK` e `GOOGLE_API_KEY`;
 - fallback determinístico para portabilidade local.
 
+## Roadmap Técnico
+
+Possíveis evoluções para uma versão mais robusta:
+
+- incluir histórico multi-período por carteira;
+- adicionar detecção de tendência de deterioração;
+- conectar benchmarks por segmento;
+- adicionar explicabilidade por grupo de exposição;
+- persistir execuções em banco de dados;
+- integrar alertas operacionais com observabilidade e monitoramento contínuo.
+
 ## English Version
 
 `Agente Risco Carteira` is a `Google ADK` MVP for portfolio risk monitoring. The project combines structured credit portfolio snapshots, heuristic risk analytics, and an agent orchestration layer to classify portfolio risk, explain the main drivers, and recommend mitigation actions. When the ADK runtime is unavailable, a deterministic fallback preserves the same output contract for local reproducibility.
@@ -235,3 +355,5 @@ streamlit run app.py
 - structured portfolio snapshots as the grounding layer
 - Streamlit inspection console
 - persisted runtime artifact generated at execution time in `data/processed/portfolio_risk_report.json`
+- explicit separation between snapshot, analytics, orchestration, and presentation layers
+- heuristic scoring for delinquency, coverage, concentration, and macro pressure
