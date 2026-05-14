@@ -49,17 +49,17 @@ O projeto foi estruturado em quatro camadas:
 
 ## Estrutura do Projeto
 
-- [src/sample_data.py](/Users/flaviagaia/Documents/CV_FLAVIA_CODEX/agente_risco_carteira/src/sample_data.py)
+- [src/sample_data.py](src/sample_data.py)
   - snapshots demo de carteira.
-- [src/tools.py](/Users/flaviagaia/Documents/CV_FLAVIA_CODEX/agente_risco_carteira/src/tools.py)
+- [src/tools.py](src/tools.py)
   - ferramentas de risco, classificação e ação.
-- [src/agent.py](/Users/flaviagaia/Documents/CV_FLAVIA_CODEX/agente_risco_carteira/src/agent.py)
+- [src/agent.py](src/agent.py)
   - orquestração com `Google ADK` e fallback.
-- [app.py](/Users/flaviagaia/Documents/CV_FLAVIA_CODEX/agente_risco_carteira/app.py)
+- [app.py](app.py)
   - console de inspeção técnica em `Streamlit`.
-- [main.py](/Users/flaviagaia/Documents/CV_FLAVIA_CODEX/agente_risco_carteira/main.py)
+- [main.py](main.py)
   - execução rápida e persistência do relatório.
-- [tests/test_agent.py](/Users/flaviagaia/Documents/CV_FLAVIA_CODEX/agente_risco_carteira/tests/test_agent.py)
+- [tests/test_agent.py](tests/test_agent.py)
   - validação do fluxo central.
 
 ## Como o Google ADK foi modelado
@@ -264,7 +264,7 @@ Esse contrato único facilita integração posterior com APIs, persistência e t
 
 ## Persistência e Artefatos
 
-O script [main.py](/Users/flaviagaia/Documents/CV_FLAVIA_CODEX/agente_risco_carteira/main.py) gera o artefato:
+O script [main.py](main.py) gera o artefato:
 
 - `data/processed/portfolio_risk_report.json`
 
@@ -295,7 +295,7 @@ Na prática, o Streamlit funciona como uma `debuggable presentation layer`, perm
 
 ## Validação
 
-Os testes em [tests/test_agent.py](/Users/flaviagaia/Documents/CV_FLAVIA_CODEX/agente_risco_carteira/tests/test_agent.py) verificam:
+Os testes em [tests/test_agent.py](tests/test_agent.py) verificam:
 
 - presença de `risk_flags` nas métricas derivadas;
 - retorno de nível de risco válido;
